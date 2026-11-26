@@ -4,6 +4,7 @@ import { genAppearEps } from '@common/appear-eps.js';
 import { checkExistingPerson } from './person.js';
 import { BANGUMI_ERROR_TEXT, ourApiErrorText } from './errors.js';
 import { createNotifyPopup } from './popup.js';
+import { escapeHtml } from '@common/escape-html.js';
 
 function errSection(html) {
   return `<div class="staff-error-section">${html}</div>`;
@@ -88,7 +89,7 @@ export function initSubjectPage() {
         const html = node.textContent.replace(
           nameRE,
           (_, name, p3) =>
-            `<a class="bgm-mp-name bgm-mp-name-link" data-name="${name}">${name}</a>${p3}`,
+            `<a class="bgm-mp-name bgm-mp-name-link" data-name="${escapeHtml(name)}">${escapeHtml(name)}</a>${escapeHtml(p3)}`,
         );
         if (html !== node.textContent) {
           const span = document.createElement('span');
@@ -128,7 +129,7 @@ export function openSubjectPopup(personName, typeCode) {
 
   const { popup, content } = createNotifyPopup({
     className: 'bgm-mp-subject-popup',
-    handleHTML: `<strong>${personName}</strong><span class="bgm-mp-popup-types">${typeChecks}</span><button class="bgm-mp-notify-close">&times;</button>`,
+    handleHTML: `<strong>${escapeHtml(personName)}</strong><span class="bgm-mp-popup-types">${typeChecks}</span><button class="bgm-mp-notify-close">&times;</button>`,
     onClose: () => _abortController.abort(),
     dragExclude: '.bgm-mp-popup-type, .bgm-mp-popup-types',
   });
@@ -210,20 +211,20 @@ export function openSubjectPopup(personName, typeCode) {
       if (existing.aliasesError) warningHtml += errSection(ourApiErrorText(personName));
       if (existing.aliased) {
         if (existing.aliasedMulti && existing.aliasedMulti.length > 1) {
-          warningHtml += `<div class="staff-warning-section"><div class="staff-warning-title">别名为「${personName}」匹配到多个人物，已取第一个：</div>`;
+          warningHtml += `<div class="staff-warning-section"><div class="staff-warning-title">别名为「${escapeHtml(personName)}」匹配到多个人物，已取第一个：</div>`;
           for (const p of existing.aliasedMulti) {
-            warningHtml += `<a class="l" href="/person/${p.id}" target="_blank">${p.name}</a> `;
+            warningHtml += `<a class="l" href="/person/${escapeHtml(p.id)}" target="_blank">${escapeHtml(p.name)}</a> `;
           }
           warningHtml += '</div>';
         } else {
-          warningHtml += `<div class="staff-warning-section"><div class="staff-warning-title">别名为「${personName}」的人物已存在：</div><a class="l" href="/person/${existing.aliased.id}" target="_blank">${existing.aliased.name}</a></div>`;
+          warningHtml += `<div class="staff-warning-section"><div class="staff-warning-title">别名为「${escapeHtml(personName)}」的人物已存在：</div><a class="l" href="/person/${escapeHtml(existing.aliased.id)}" target="_blank">${escapeHtml(existing.aliased.name)}</a></div>`;
         }
       }
       if (existing.directMatches) {
         warningHtml +=
           '<div class="staff-warning-section"><div class="staff-warning-title">同名人物已存在：</div>';
         for (const p of existing.directMatches) {
-          warningHtml += `<a class="l" href="/person/${p.id}" target="_blank">${p.display || p.name}</a> `;
+          warningHtml += `<a class="l" href="/person/${escapeHtml(p.id)}" target="_blank">${escapeHtml(p.display || p.name)}</a> `;
         }
         warningHtml += '</div>';
       }
@@ -337,7 +338,7 @@ function renderResults(content, subjectsByType, episodesData, encodedName, perso
         const posNames = (entry.positions || [])
           .map((pid) => POSITION_IDS[t]?.[pid] || pid)
           .join('、');
-        html += `<div><strong><a class="l" href="/subject/${sid}" target="_blank">${entry.name || '#' + sid}</a></strong> - ${posNames}</div>`;
+        html += `<div><strong><a class="l" href="/subject/${escapeHtml(sid)}" target="_blank">${escapeHtml(entry.name || '#' + sid)}</a></strong> - ${escapeHtml(posNames)}</div>`;
       }
       html += '</div>';
     }
@@ -352,9 +353,10 @@ function renderResults(content, subjectsByType, episodesData, encodedName, perso
       html += '<div class="bgm-mp-section-title">缺失剧集关联：</div>';
       for (const [sid, entry] of matched) {
         const parts = Object.entries(entry.episodes || {}).map(
-          ([pid, labels]) => `${POSITION_IDS[2]?.[pid] || pid}：${genAppearEps(labels)}`,
+          ([pid, labels]) =>
+            `${escapeHtml(POSITION_IDS[2]?.[pid] || pid)}：${escapeHtml(genAppearEps(labels))}`,
         );
-        html += `<div><strong><a class="l" href="/subject/${sid}" target="_blank">${entry.name || '#' + sid}</a></strong> ${parts.join('，')}</div>`;
+        html += `<div><strong><a class="l" href="/subject/${escapeHtml(sid)}" target="_blank">${escapeHtml(entry.name || '#' + sid)}</a></strong> ${parts.join('，')}</div>`;
       }
       html += '</div>';
     }
@@ -362,12 +364,12 @@ function renderResults(content, subjectsByType, episodesData, encodedName, perso
       html += '<div class="bgm-mp-result-list">';
       html += '<div class="bgm-mp-section-title">疑似缺失剧集关联：</div>';
       for (const [sid, entry] of unmatched) {
-        html += `<div><strong><a class="l" href="/subject/${sid}" target="_blank">${entry.name || '#' + sid}</a></strong> - ${(
+        html += `<div><strong><a class="l" href="/subject/${escapeHtml(sid)}" target="_blank">${escapeHtml(entry.name || '#' + sid)}</a></strong> - ${(
           entry.episodes || []
         )
           .map(
             (ep) =>
-              `<a class="l" href="/ep/${ep.episode_id}#:~:text=${encodedName}" target="_blank">${ep.label}</a>`,
+              `<a class="l" href="/ep/${escapeHtml(ep.episode_id)}#:~:text=${encodedName}" target="_blank">${escapeHtml(ep.label)}</a>`,
           )
           .join(', ')}</div>`;
       }

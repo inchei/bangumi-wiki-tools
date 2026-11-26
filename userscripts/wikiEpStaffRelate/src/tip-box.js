@@ -1,5 +1,6 @@
 import { epsCache } from './ep.js';
 import { repeatSet, ambiguousRoleSet, failedKeywords, unmatchedKeywords } from './state.js';
+import { escapeHtml } from '@common/escape-html.js';
 
 export function createDraggableTipBox(
   newRecords,
@@ -29,7 +30,7 @@ export function createDraggableTipBox(
           noStaffEps?.length
             ? `<div class="staff-warning-section">
         <div class="staff-warning-title">以下${noStaffEps.length}个集数未匹配到任何制作人员信息：</div>
-        ${noStaffEps.map((ep) => `<span title="${escapeAttr(epsCache?.[ep]?.desc || '')}"><a class="l" href="/ep/${epsCache?.[ep]?.id}" target="_blank">${ep}</a></span>`).join(',')}
+        ${noStaffEps.map((ep) => `<span title="${escapeHtml(epsCache?.[ep]?.desc || '')}"><a class="l" href="/ep/${escapeHtml(epsCache?.[ep]?.id ?? '')}" target="_blank">${escapeHtml(ep)}</a></span>`).join(',')}
         </div>`
             : ''
         }
@@ -37,8 +38,8 @@ export function createDraggableTipBox(
           .map(
             ([role, missingEps]) => `
             <div class="staff-warning-section">
-                <div class="staff-warning-title">职位「${role}」在以下${missingEps.length}个集数中未出现：</div>
-                ${missingEps.map((ep) => `<span title="${escapeAttr(epsCache?.[ep]?.desc || '')}"><a class="l" href="/ep/${epsCache?.[ep]?.id}" target="_blank">${ep}</a></span>`).join(',')}
+                <div class="staff-warning-title">职位「${escapeHtml(role)}」在以下${missingEps.length}个集数中未出现：</div>
+                ${missingEps.map((ep) => `<span title="${escapeHtml(epsCache?.[ep]?.desc || '')}"><a class="l" href="/ep/${escapeHtml(epsCache?.[ep]?.id ?? '')}" target="_blank">${escapeHtml(ep)}</a></span>`).join(',')}
             </div>
         `,
           )
@@ -50,7 +51,7 @@ export function createDraggableTipBox(
             ${infoboxIssues
               .map(
                 ({ job, text, reason }) =>
-                  `<div title="${escapeAttr(text)}">（${escapeAttr(job)}）${escapeAttr(text)} → ${escapeAttr(reason)}</div>`,
+                  `<div title="${escapeHtml(text)}">（${escapeHtml(job)}）${escapeHtml(text)} → ${escapeHtml(reason)}</div>`,
               )
               .join('')}
         </div>`
@@ -60,7 +61,7 @@ export function createDraggableTipBox(
           repeatSet.size
             ? `<div class="staff-warning-section">
             <div class="staff-warning-title">以下${repeatSet.size}个新关联的同名制作人员需要检查：</div>
-            ${[...repeatSet].map((repeat) => `<a class="l" href="#staff-${repeat}">${repeat.replace(/-(.+)$/, '（$1）')}</a>`).join('、')}
+            ${[...repeatSet].map((repeat) => `<a class="l" href="#staff-${escapeHtml(repeat)}">${escapeHtml(repeat.replace(/-(.+)$/, '（$1）'))}</a>`).join('、')}
             </div>`
             : ''
         }
@@ -68,7 +69,7 @@ export function createDraggableTipBox(
           ambiguousRoleSet.size
             ? `<div class="staff-warning-section">
             <div class="staff-warning-title">以下${ambiguousRoleSet.size}个新关联使用的是同名职位中的第一个，关联到的项可能并非目标「制作助理」，请核对：</div>
-            ${[...ambiguousRoleSet].map((pair) => `<a class="l" href="#staff-${pair}">${pair.replace(/-(.+)$/, '（$1）')}</a>`).join('、')}
+            ${[...ambiguousRoleSet].map((pair) => `<a class="l" href="#staff-${escapeHtml(pair)}">${escapeHtml(pair.replace(/-(.+)$/, '（$1）'))}</a>`).join('、')}
             </div>`
             : ''
         }
@@ -81,7 +82,7 @@ export function createDraggableTipBox(
           return `<details><summary>各集详情</summary>${epCacheEntries
             .map(
               ([epLabel, { desc }]) => `
-                <details><summary>${epLabel}</summary>${desc.replaceAll('\n', '<br>')}</details>`,
+                <details><summary>${escapeHtml(epLabel)}</summary>${escapeHtml(desc).replaceAll('\n', '<br>')}</details>`,
             )
             .join('')}</details>`;
         })()}`;
@@ -101,32 +102,32 @@ export function createDraggableTipBox(
             ${records
               .map(
                 ({ name, names, role, epLabels, aliases, liId }) => `
-                <${itemTag} class="staff-record-item ${className}" ${liId ? `href="#${escapeAttr(liId)}"` : ''}>
+                <${itemTag} class="staff-record-item ${className}" ${liId ? `href="#${escapeHtml(liId)}"` : ''}>
                     ${(() => {
                       // 平显列表 = 匹配到的 bgm 人物名（多个并列顿号连接，合并记录收集全部）；
                       // 尾部方括号 = 别名方式解出的源名（originalName，多个顿号并列）。
                       // 纯原名匹配的记录没有别名登记，平显匹配名即可
                       const matchedNames = (names?.length ? names : [name])
-                        .map((n) => `<span class="staff-person-name">${n}</span>`)
+                        .map((n) => `<span class="staff-person-name">${escapeHtml(n)}</span>`)
                         .join('、');
                       const originalNames = (aliases && Object.keys(aliases)) || [];
                       const bracket = originalNames.length
-                        ? `<span title="${escapeAttr(
+                        ? `<span title="${escapeHtml(
                             Object.values(aliases)
                               .map((eps) => eps.join(','))
                               .join(','),
-                          )}">[${originalNames.map(escapeAttr).join('、')}]</span>`
+                          )}">[${originalNames.map(escapeHtml).join('、')}]</span>`
                         : '';
                       // 名字与 [原名] 之间留一格：原版模板字符串的缩进空白经浏览器折叠
                       // 即为一个空格
                       return bracket ? `${matchedNames} ${bracket}` : matchedNames;
                     })()}
-                    （${role}）${epLabels.length ? ` - ${epLabels.map((ep) => `<span title="${escapeAttr(epsCache?.[ep]?.desc || '')}">${ep}</span>`).join(',')}` : ''}
+                    （${escapeHtml(role)}）${epLabels.length ? ` - ${epLabels.map((ep) => `<span title="${escapeHtml(epsCache?.[ep]?.desc || '')}">${escapeHtml(ep)}</span>`).join(',')}` : ''}
                     ${
                       className === 'unmatched'
-                        ? `→ <a class="l" href="/person/new?name=${escapeAttr(name)}" target="blank">创建</a>
-                    ${failedKeywords.has(name) ? ` / 自动搜索失败，<a class="l search-again" data-keyword="${name}" href="javascript:">点击再次搜索</a>` : ''}
-                    ${unmatchedKeywords.has(name) ? ` / <a class="l search-again" data-keyword="${name}" href="javascript:">查看搜索结果</a>` : ''}`
+                        ? `→ <a class="l" href="/person/new?name=${encodeURIComponent(name)}" target="blank">创建</a>
+                    ${failedKeywords.has(name) ? ` / 自动搜索失败，<a class="l search-again" data-keyword="${escapeHtml(name)}" href="javascript:">点击再次搜索</a>` : ''}
+                    ${unmatchedKeywords.has(name) ? ` / <a class="l search-again" data-keyword="${escapeHtml(name)}" href="javascript:">查看搜索结果</a>` : ''}`
                         : ''
                     }
                 </${itemTag}>`,
@@ -245,12 +246,4 @@ export function createDraggableTipBox(
   document.addEventListener('touchend', () => {
     if (isDragging) isDragging = false;
   });
-}
-
-function escapeAttr(str) {
-  return str
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
 }

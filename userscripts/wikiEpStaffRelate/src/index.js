@@ -18,7 +18,7 @@ import { getEps, parseEpLabel, setEpsCache } from './ep.js';
       .querySelector('.title')
       .insertAdjacentHTML(
         'beforeend',
-        `<small><a class="l staff-link" href="/subject/${subjectId}/add_related/person?source=${epLabel}&staffs=${encodeURIComponent(staffJSON)}">[关联制作人员参与]</a></small>`,
+        `<small><a class="l staff-link" href="/subject/${encodeURIComponent(subjectId)}/add_related/person?source=${encodeURIComponent(epLabel)}&staffs=${encodeURIComponent(staffJSON)}">[关联制作人员参与]</a></small>`,
       );
   }
   if (location.pathname.match(/^\/person\/new$/)) {

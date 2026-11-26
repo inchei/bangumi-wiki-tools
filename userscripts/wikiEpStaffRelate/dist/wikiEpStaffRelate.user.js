@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         根据章节简介关联制作人员参与
 // @namespace    wiki.ep.staff.replate
-// @version      1.1.0
+// @version      1.1.1
 // @description  从章节页或人物关联页根据章节简介关联制作人员参与
 // @author       you
 // @icon         https://bgm.tv/img/favicon.ico
@@ -1236,6 +1236,11 @@ document.head.appendChild(styleEl);
     return [...rangeParts, ...others].join(",");
   }
 
+  // ../userscript-common/escape-html.js
+  function escapeHtml(value) {
+    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
   // src/tip-box.js
   function createDraggableTipBox(newRecords, existingRecords, unMatchedRecords, noStaffEps, roleMissingEps, infoboxIssues = []) {
     document.querySelector(".staff-tip-box")?.remove();
@@ -1253,29 +1258,29 @@ document.head.appendChild(styleEl);
     contentBox.innerHTML = `
         ${noStaffEps?.length ? `<div class="staff-warning-section">
         <div class="staff-warning-title">以下${noStaffEps.length}个集数未匹配到任何制作人员信息：</div>
-        ${noStaffEps.map((ep) => `<span title="${escapeAttr(epsCache?.[ep]?.desc || "")}"><a class="l" href="/ep/${epsCache?.[ep]?.id}" target="_blank">${ep}</a></span>`).join(",")}
+        ${noStaffEps.map((ep) => `<span title="${escapeHtml(epsCache?.[ep]?.desc || "")}"><a class="l" href="/ep/${escapeHtml(epsCache?.[ep]?.id ?? "")}" target="_blank">${escapeHtml(ep)}</a></span>`).join(",")}
         </div>` : ""}
         ${Object.entries(roleMissingEps).map(
       ([role, missingEps]) => `
             <div class="staff-warning-section">
-                <div class="staff-warning-title">职位「${role}」在以下${missingEps.length}个集数中未出现：</div>
-                ${missingEps.map((ep) => `<span title="${escapeAttr(epsCache?.[ep]?.desc || "")}"><a class="l" href="/ep/${epsCache?.[ep]?.id}" target="_blank">${ep}</a></span>`).join(",")}
+                <div class="staff-warning-title">职位「${escapeHtml(role)}」在以下${missingEps.length}个集数中未出现：</div>
+                ${missingEps.map((ep) => `<span title="${escapeHtml(epsCache?.[ep]?.desc || "")}"><a class="l" href="/ep/${escapeHtml(epsCache?.[ep]?.id ?? "")}" target="_blank">${escapeHtml(ep)}</a></span>`).join(",")}
             </div>
         `
     ).join("")}
         ${infoboxIssues?.length ? `<div class="staff-warning-section">
             <div class="staff-warning-title">infobox 参与解析需复查（${infoboxIssues.length}条）：</div>
             ${infoboxIssues.map(
-      ({ job, text, reason }) => `<div title="${escapeAttr(text)}">（${escapeAttr(job)}）${escapeAttr(text)} → ${escapeAttr(reason)}</div>`
+      ({ job, text, reason }) => `<div title="${escapeHtml(text)}">（${escapeHtml(job)}）${escapeHtml(text)} → ${escapeHtml(reason)}</div>`
     ).join("")}
         </div>` : ""}
         ${repeatSet.size ? `<div class="staff-warning-section">
             <div class="staff-warning-title">以下${repeatSet.size}个新关联的同名制作人员需要检查：</div>
-            ${[...repeatSet].map((repeat) => `<a class="l" href="#staff-${repeat}">${repeat.replace(/-(.+)$/, "（$1）")}</a>`).join("、")}
+            ${[...repeatSet].map((repeat) => `<a class="l" href="#staff-${escapeHtml(repeat)}">${escapeHtml(repeat.replace(/-(.+)$/, "（$1）"))}</a>`).join("、")}
             </div>` : ""}
         ${ambiguousRoleSet.size ? `<div class="staff-warning-section">
             <div class="staff-warning-title">以下${ambiguousRoleSet.size}个新关联使用的是同名职位中的第一个，关联到的项可能并非目标「制作助理」，请核对：</div>
-            ${[...ambiguousRoleSet].map((pair) => `<a class="l" href="#staff-${pair}">${pair.replace(/-(.+)$/, "（$1）")}</a>`).join("、")}
+            ${[...ambiguousRoleSet].map((pair) => `<a class="l" href="#staff-${escapeHtml(pair)}">${escapeHtml(pair.replace(/-(.+)$/, "（$1）"))}</a>`).join("、")}
             </div>` : ""}
         ${recordSection(newRecords, "新增参与（点击跳转）", "new")}
         ${recordSection(existingRecords, "已有参与（点击跳转）", "existing")}
@@ -1285,7 +1290,7 @@ document.head.appendChild(styleEl);
       const epCacheEntries = Object.entries(epsCache);
       return `<details><summary>各集详情</summary>${epCacheEntries.map(
         ([epLabel, { desc }]) => `
-                <details><summary>${epLabel}</summary>${desc.replaceAll("\n", "<br>")}</details>`
+                <details><summary>${escapeHtml(epLabel)}</summary>${escapeHtml(desc).replaceAll("\n", "<br>")}</details>`
       ).join("")}</details>`;
     })()}`;
     contentBox.querySelectorAll(":scope .search-again").forEach(
@@ -1304,19 +1309,19 @@ document.head.appendChild(styleEl);
             <h4 class="staff-tip-title ${className}">${text}</h4>
             ${records.map(
           ({ name, names, role, epLabels, aliases, liId }) => `
-                <${itemTag} class="staff-record-item ${className}" ${liId ? `href="#${escapeAttr(liId)}"` : ""}>
+                <${itemTag} class="staff-record-item ${className}" ${liId ? `href="#${escapeHtml(liId)}"` : ""}>
                     ${(() => {
-            const matchedNames = (names?.length ? names : [name]).map((n) => `<span class="staff-person-name">${n}</span>`).join("、");
+            const matchedNames = (names?.length ? names : [name]).map((n) => `<span class="staff-person-name">${escapeHtml(n)}</span>`).join("、");
             const originalNames = aliases && Object.keys(aliases) || [];
-            const bracket = originalNames.length ? `<span title="${escapeAttr(
+            const bracket = originalNames.length ? `<span title="${escapeHtml(
               Object.values(aliases).map((eps) => eps.join(",")).join(",")
-            )}">[${originalNames.map(escapeAttr).join("、")}]</span>` : "";
+            )}">[${originalNames.map(escapeHtml).join("、")}]</span>` : "";
             return bracket ? `${matchedNames} ${bracket}` : matchedNames;
           })()}
-                    （${role}）${epLabels.length ? ` - ${epLabels.map((ep) => `<span title="${escapeAttr(epsCache?.[ep]?.desc || "")}">${ep}</span>`).join(",")}` : ""}
-                    ${className === "unmatched" ? `→ <a class="l" href="/person/new?name=${escapeAttr(name)}" target="blank">创建</a>
-                    ${failedKeywords.has(name) ? ` / 自动搜索失败，<a class="l search-again" data-keyword="${name}" href="javascript:">点击再次搜索</a>` : ""}
-                    ${unmatchedKeywords.has(name) ? ` / <a class="l search-again" data-keyword="${name}" href="javascript:">查看搜索结果</a>` : ""}` : ""}
+                    （${escapeHtml(role)}）${epLabels.length ? ` - ${epLabels.map((ep) => `<span title="${escapeHtml(epsCache?.[ep]?.desc || "")}">${escapeHtml(ep)}</span>`).join(",")}` : ""}
+                    ${className === "unmatched" ? `→ <a class="l" href="/person/new?name=${encodeURIComponent(name)}" target="blank">创建</a>
+                    ${failedKeywords.has(name) ? ` / 自动搜索失败，<a class="l search-again" data-keyword="${escapeHtml(name)}" href="javascript:">点击再次搜索</a>` : ""}
+                    ${unmatchedKeywords.has(name) ? ` / <a class="l search-again" data-keyword="${escapeHtml(name)}" href="javascript:">查看搜索结果</a>` : ""}` : ""}
                 </${itemTag}>`
         ).join("")}
         </div>`
@@ -1410,9 +1415,6 @@ document.head.appendChild(styleEl);
     document.addEventListener("touchend", () => {
       if (isDragging) isDragging = false;
     });
-  }
-  function escapeAttr(str) {
-    return str.replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
   // src/person-matching.js
@@ -2288,7 +2290,7 @@ document.head.appendChild(styleEl);
       for (const node of tNodes) {
         const html = node.textContent.replace(
           nameRE,
-          (_, name, p3) => `<a class="staff-name" title="点击排除/恢复该名字的关联与参与解析">${name}</a>${p3}`
+          (_, name, p3) => `<a class="staff-name" title="点击排除/恢复该名字的关联与参与解析">${escapeHtml(name)}</a>${escapeHtml(p3)}`
         );
         if (html !== node.textContent) {
           const span = document.createElement("span");
@@ -2315,7 +2317,7 @@ document.head.appendChild(styleEl);
       if (staffJSON === "{}") return;
       document.querySelector(".title").insertAdjacentHTML(
         "beforeend",
-        `<small><a class="l staff-link" href="/subject/${subjectId}/add_related/person?source=${epLabel}&staffs=${encodeURIComponent(staffJSON)}">[关联制作人员参与]</a></small>`
+        `<small><a class="l staff-link" href="/subject/${encodeURIComponent(subjectId)}/add_related/person?source=${encodeURIComponent(epLabel)}&staffs=${encodeURIComponent(staffJSON)}">[关联制作人员参与]</a></small>`
       );
     }
     if (location.pathname.match(/^\/person\/new$/)) {

@@ -1,4 +1,5 @@
 import { genAppearEps } from '@common/appear-eps.js';
+import { escapeHtml } from '@common/escape-html.js';
 
 function makeDraggable(popup, handle, excludeSelector) {
   let offX = 0,
@@ -65,7 +66,7 @@ export function showPendingEps(allUnmatched, personName, type) {
     const epLinks = eps
       .map(
         (ep) =>
-          `<a class="l" href="https://bgm.tv/ep/${ep.episode_id}#:~:text=${encodeURIComponent(personName)}" target="_blank">${ep.label}</a>`,
+          `<a class="l" href="https://bgm.tv/ep/${escapeHtml(ep.episode_id)}#:~:text=${encodeURIComponent(personName)}" target="_blank">${escapeHtml(ep.label)}</a>`,
       )
       .join(', ');
     return { sid, entry, eps, epLinks };
@@ -80,10 +81,10 @@ export function showPendingEps(allUnmatched, personName, type) {
   let html = '<div class="bgm-mp-pending-header">以下剧集简介包含此名称但未定位到职位：</div>';
   for (const sec of sections) {
     html += `<div class="bgm-mp-pending-item">
-        <strong><a href="/subject/${sec.sid}">${sec.entry.name || '#' + sec.sid}</a></strong> ${sec.epLinks}
-        <button class="bgm-mp-btn bgm-mp-relate-btn" data-sid="${sec.sid}" href="javascript:">关联</button>
-        <button class="bgm-mp-btn bgm-mp-copy-btn" data-sid="${sec.sid}" href="javascript:">复制</button>
-        <button class="bgm-mp-btn bgm-mp-locate-btn" data-sid="${sec.sid}" href="javascript:">定位</button>
+        <strong><a href="/subject/${escapeHtml(sec.sid)}">${escapeHtml(sec.entry.name || '#' + sec.sid)}</a></strong> ${sec.epLinks}
+        <button class="bgm-mp-btn bgm-mp-relate-btn" data-sid="${escapeHtml(sec.sid)}" href="javascript:">关联</button>
+        <button class="bgm-mp-btn bgm-mp-copy-btn" data-sid="${escapeHtml(sec.sid)}" href="javascript:">复制</button>
+        <button class="bgm-mp-btn bgm-mp-locate-btn" data-sid="${escapeHtml(sec.sid)}" href="javascript:">定位</button>
       </div>`;
   }
   content.innerHTML = html;

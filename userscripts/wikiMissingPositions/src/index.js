@@ -7,6 +7,7 @@ import {
 import { getProvider, getShow, saveProvider, saveShow, normalizeProvider } from './api.js';
 import { DEFAULT_PROVIDER, PUBLIC_PROVIDERS } from './config.js';
 import { initAddRelated } from './add-related.js';
+import { escapeHtml } from '@common/escape-html.js';
 
 const pathname = location.pathname;
 
@@ -111,14 +112,6 @@ if (typeof chiiLib !== 'undefined' && chiiLib.ukagaka && chiiLib.ukagaka.addPane
       $tabContent.off('change', '#bgm-mp-show').on('change', '#bgm-mp-show', function () {
         saveShow(this.checked ? 'on' : 'off');
       });
-
-      function escapeHtml(s) {
-        return String(s)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
 
       function renderProviders() {
         const rows = PUBLIC_PROVIDERS.map(function (item) {

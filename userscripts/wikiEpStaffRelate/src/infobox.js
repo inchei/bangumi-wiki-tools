@@ -1,6 +1,7 @@
 import { roleIdMap } from './state.js';
 import { POSITION_IDS } from '@common/position-ids.js';
 import { parseAppearEps } from '@common/appear-eps.js';
+import { escapeHtml } from '@common/escape-html.js';
 
 // DOM 处理沿用 bangumi-auto-relate-infobox 的规则（childNodes[0] 为职位
 // tip，值文本取 tip 外的全部内容）；职位表使用共享 POSITION_IDS 数据
@@ -219,7 +220,7 @@ export function markInfoboxNames() {
       const html = node.textContent.replace(
         nameRE,
         (_, name, p3) =>
-          `<a class="staff-name" title="点击排除/恢复该名字的关联与参与解析">${name}</a>${p3}`,
+          `<a class="staff-name" title="点击排除/恢复该名字的关联与参与解析">${escapeHtml(name)}</a>${escapeHtml(p3)}`,
       );
       if (html !== node.textContent) {
         const span = document.createElement('span');

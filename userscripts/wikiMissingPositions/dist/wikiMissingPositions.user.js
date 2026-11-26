@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         预创建人物 / 人物页一键补完已填写未关联条目
 // @namespace    bangumi.wiki.missing.positions
-// @version      0.3.6
+// @version      0.3.7
 // @description  像 AniDB 一样，无需等待维基人即可查看人物关联 / 维基人可一键补完已填写未关联条目或剧集
 // @author       you
 // @icon         https://bgm.tv/img/favicon.ico
@@ -647,7 +647,7 @@ ul.cat a.bgm-mp-has-remaining::before {
 document.head.appendChild(styleEl);
 
 (() => {
-  // src/position-ids.js
+  // ../userscript-common/position-ids.js
   var POSITION_IDS = {
     2: {
       1: "原作",
@@ -1024,9 +1024,22 @@ document.head.appendChild(styleEl);
     return save(SHOW_KEY, val);
   }
 
-  // src/appear-eps.js
+  // ../userscript-common/appear-eps.js
+  function isStrictInt(str) {
+    return /^-?\d+$/.test(str);
+  }
+  function sortAppearEps(eps) {
+    return eps.sort((a, b) => {
+      const isANum = isStrictInt(a);
+      const isBNum = isStrictInt(b);
+      if (isANum && isBNum) return Number(a) - Number(b);
+      if (isANum) return -1;
+      if (isBNum) return 1;
+      return a.localeCompare(b);
+    });
+  }
   function parseAppearEps(input) {
-    if (!input) return /* @__PURE__ */ new Set([]);
+    if (!input) return [];
     const rawSegments = input.split(",").map((seg) => seg.trim()).filter((seg) => seg);
     const resultSet = /* @__PURE__ */ new Set();
     rawSegments.forEach((seg) => {
@@ -1045,20 +1058,7 @@ document.head.appendChild(styleEl);
         resultSet.add(seg);
       }
     });
-    return new Set(sortAppearEps(Array.from(resultSet)));
-  }
-  function isStrictInt(str) {
-    return /^-?\d+$/.test(str);
-  }
-  function sortAppearEps(eps) {
-    return eps.sort((a, b) => {
-      const isANum = isStrictInt(a);
-      const isBNum = isStrictInt(b);
-      if (isANum && isBNum) return Number(a) - Number(b);
-      if (isANum) return -1;
-      if (isBNum) return 1;
-      return a.localeCompare(b);
-    });
+    return sortAppearEps(Array.from(resultSet));
   }
   function genAppearEps(epArr) {
     if (!epArr || !epArr.length) return "";
@@ -1175,6 +1175,11 @@ document.head.appendChild(styleEl);
     return `网络出错了，请检查网络或<a href="https://inchei.github.io/bangumi-wiki-tools/missing-persons/search.html?q=${q}" class="l" target="_blank">看看有没有已经存储的结果</a>`;
   }
 
+  // ../userscript-common/escape-html.js
+  function escapeHtml(value) {
+    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
   // src/popup.js
   function makeDraggable(popup, handle, excludeSelector) {
     let offX = 0, offY = 0;
@@ -1229,7 +1234,7 @@ document.head.appendChild(styleEl);
     const sections = allUnmatched.map(({ sid, entry }) => {
       const eps = entry.episodes || [];
       const epLinks = eps.map(
-        (ep) => `<a class="l" href="https://bgm.tv/ep/${ep.episode_id}#:~:text=${encodeURIComponent(personName)}" target="_blank">${ep.label}</a>`
+        (ep) => `<a class="l" href="https://bgm.tv/ep/${escapeHtml(ep.episode_id)}#:~:text=${encodeURIComponent(personName)}" target="_blank">${escapeHtml(ep.label)}</a>`
       ).join(", ");
       return { sid, entry, eps, epLinks };
     });
@@ -1240,10 +1245,10 @@ document.head.appendChild(styleEl);
     let html = '<div class="bgm-mp-pending-header">以下剧集简介包含此名称但未定位到职位：</div>';
     for (const sec of sections) {
       html += `<div class="bgm-mp-pending-item">
-        <strong><a href="/subject/${sec.sid}">${sec.entry.name || "#" + sec.sid}</a></strong> ${sec.epLinks}
-        <button class="bgm-mp-btn bgm-mp-relate-btn" data-sid="${sec.sid}" href="javascript:">关联</button>
-        <button class="bgm-mp-btn bgm-mp-copy-btn" data-sid="${sec.sid}" href="javascript:">复制</button>
-        <button class="bgm-mp-btn bgm-mp-locate-btn" data-sid="${sec.sid}" href="javascript:">定位</button>
+        <strong><a href="/subject/${escapeHtml(sec.sid)}">${escapeHtml(sec.entry.name || "#" + sec.sid)}</a></strong> ${sec.epLinks}
+        <button class="bgm-mp-btn bgm-mp-relate-btn" data-sid="${escapeHtml(sec.sid)}" href="javascript:">关联</button>
+        <button class="bgm-mp-btn bgm-mp-copy-btn" data-sid="${escapeHtml(sec.sid)}" href="javascript:">复制</button>
+        <button class="bgm-mp-btn bgm-mp-locate-btn" data-sid="${escapeHtml(sec.sid)}" href="javascript:">定位</button>
       </div>`;
     }
     content.innerHTML = html;
@@ -1362,7 +1367,7 @@ document.head.appendChild(styleEl);
         for (const node of tNodes) {
           const html = node.textContent.replace(
             nameRE,
-            (_, name, p3) => `<a class="bgm-mp-name bgm-mp-name-link" data-name="${name}">${name}</a>${p3}`
+            (_, name, p3) => `<a class="bgm-mp-name bgm-mp-name-link" data-name="${escapeHtml(name)}">${escapeHtml(name)}</a>${escapeHtml(p3)}`
           );
           if (html !== node.textContent) {
             const span = document.createElement("span");
@@ -1391,7 +1396,7 @@ document.head.appendChild(styleEl);
     ).join("");
     const { popup, content } = createNotifyPopup({
       className: "bgm-mp-subject-popup",
-      handleHTML: `<strong>${personName}</strong><span class="bgm-mp-popup-types">${typeChecks}</span><button class="bgm-mp-notify-close">&times;</button>`,
+      handleHTML: `<strong>${escapeHtml(personName)}</strong><span class="bgm-mp-popup-types">${typeChecks}</span><button class="bgm-mp-notify-close">&times;</button>`,
       onClose: () => _abortController.abort(),
       dragExclude: ".bgm-mp-popup-type, .bgm-mp-popup-types"
     });
@@ -1460,19 +1465,19 @@ document.head.appendChild(styleEl);
         if (existing2.aliasesError) warningHtml += errSection(ourApiErrorText(personName));
         if (existing2.aliased) {
           if (existing2.aliasedMulti && existing2.aliasedMulti.length > 1) {
-            warningHtml += `<div class="staff-warning-section"><div class="staff-warning-title">别名为「${personName}」匹配到多个人物，已取第一个：</div>`;
+            warningHtml += `<div class="staff-warning-section"><div class="staff-warning-title">别名为「${escapeHtml(personName)}」匹配到多个人物，已取第一个：</div>`;
             for (const p of existing2.aliasedMulti) {
-              warningHtml += `<a class="l" href="/person/${p.id}" target="_blank">${p.name}</a> `;
+              warningHtml += `<a class="l" href="/person/${escapeHtml(p.id)}" target="_blank">${escapeHtml(p.name)}</a> `;
             }
             warningHtml += "</div>";
           } else {
-            warningHtml += `<div class="staff-warning-section"><div class="staff-warning-title">别名为「${personName}」的人物已存在：</div><a class="l" href="/person/${existing2.aliased.id}" target="_blank">${existing2.aliased.name}</a></div>`;
+            warningHtml += `<div class="staff-warning-section"><div class="staff-warning-title">别名为「${escapeHtml(personName)}」的人物已存在：</div><a class="l" href="/person/${escapeHtml(existing2.aliased.id)}" target="_blank">${escapeHtml(existing2.aliased.name)}</a></div>`;
           }
         }
         if (existing2.directMatches) {
           warningHtml += '<div class="staff-warning-section"><div class="staff-warning-title">同名人物已存在：</div>';
           for (const p of existing2.directMatches) {
-            warningHtml += `<a class="l" href="/person/${p.id}" target="_blank">${p.display || p.name}</a> `;
+            warningHtml += `<a class="l" href="/person/${escapeHtml(p.id)}" target="_blank">${escapeHtml(p.display || p.name)}</a> `;
           }
           warningHtml += "</div>";
         }
@@ -1554,7 +1559,7 @@ document.head.appendChild(styleEl);
         html += `<div class="bgm-mp-type-section"><div class="bgm-mp-type-title">${typeNamesFull[t]}</div>`;
         for (const [sid, entry] of Object.entries(data)) {
           const posNames = (entry.positions || []).map((pid) => POSITION_IDS[t]?.[pid] || pid).join("、");
-          html += `<div><strong><a class="l" href="/subject/${sid}" target="_blank">${entry.name || "#" + sid}</a></strong> - ${posNames}</div>`;
+          html += `<div><strong><a class="l" href="/subject/${escapeHtml(sid)}" target="_blank">${escapeHtml(entry.name || "#" + sid)}</a></strong> - ${escapeHtml(posNames)}</div>`;
         }
         html += "</div>";
       }
@@ -1568,9 +1573,9 @@ document.head.appendChild(styleEl);
         html += '<div class="bgm-mp-section-title">缺失剧集关联：</div>';
         for (const [sid, entry] of matched) {
           const parts = Object.entries(entry.episodes || {}).map(
-            ([pid, labels]) => `${POSITION_IDS[2]?.[pid] || pid}：${genAppearEps(labels)}`
+            ([pid, labels]) => `${escapeHtml(POSITION_IDS[2]?.[pid] || pid)}：${escapeHtml(genAppearEps(labels))}`
           );
-          html += `<div><strong><a class="l" href="/subject/${sid}" target="_blank">${entry.name || "#" + sid}</a></strong> ${parts.join("，")}</div>`;
+          html += `<div><strong><a class="l" href="/subject/${escapeHtml(sid)}" target="_blank">${escapeHtml(entry.name || "#" + sid)}</a></strong> ${parts.join("，")}</div>`;
         }
         html += "</div>";
       }
@@ -1578,8 +1583,8 @@ document.head.appendChild(styleEl);
         html += '<div class="bgm-mp-result-list">';
         html += '<div class="bgm-mp-section-title">疑似缺失剧集关联：</div>';
         for (const [sid, entry] of unmatched) {
-          html += `<div><strong><a class="l" href="/subject/${sid}" target="_blank">${entry.name || "#" + sid}</a></strong> - ${(entry.episodes || []).map(
-            (ep) => `<a class="l" href="/ep/${ep.episode_id}#:~:text=${encodedName}" target="_blank">${ep.label}</a>`
+          html += `<div><strong><a class="l" href="/subject/${escapeHtml(sid)}" target="_blank">${escapeHtml(entry.name || "#" + sid)}</a></strong> - ${(entry.episodes || []).map(
+            (ep) => `<a class="l" href="/ep/${escapeHtml(ep.episode_id)}#:~:text=${encodedName}" target="_blank">${escapeHtml(ep.label)}</a>`
           ).join(", ")}</div>`;
         }
         html += "</div>";
@@ -1825,7 +1830,7 @@ document.head.appendChild(styleEl);
         const li = addSubjectLi(sid, posId, entry.name);
         const epInput = li.querySelector('[name$="[appear_eps]"]');
         if (epInput) {
-          const currentSet = parseAppearEps(epInput.value);
+          const currentSet = new Set(parseAppearEps(epInput.value));
           const hasAll = labels.every((l) => currentSet.has(l));
           if (!hasAll) {
             none = false;
@@ -2218,9 +2223,6 @@ document.head.appendChild(styleEl);
         $tabContent.off("change", "#bgm-mp-show").on("change", "#bgm-mp-show", function() {
           saveShow(this.checked ? "on" : "off");
         });
-        function escapeHtml(s) {
-          return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        }
         function renderProviders() {
           const rows = PUBLIC_PROVIDERS.map(function(item) {
             const name = item.home ? `<a class="l" href="${escapeHtml(item.home)}" target="_blank">${escapeHtml(item.name)}</a>` : `${escapeHtml(item.name)}`;
