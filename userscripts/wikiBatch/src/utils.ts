@@ -29,24 +29,32 @@ export function escapeHtml(str: string): string {
     return str.replace(/[&<>"']/g, (ch) => map[ch]);
 }
 
-export function isScriptTarget(): boolean {
-    const target = normalizeBaseUrl(state.scriptBase) || DEFAULT_SCRIPT_BASE;
+function normalizePageUrl(url: string): string {
     try {
-        return location.origin === new URL(target).origin;
+        const parsed = new URL(url);
+        const pathname = parsed.pathname.replace(/\/+$/, '') || '/';
+        return `${parsed.origin}${pathname}`;
     } catch {
-        return true;
+        return '';
     }
+}
+
+export function isScriptTarget(): boolean {
+    const target = normalizePageUrl(state.scriptBase) || normalizePageUrl(DEFAULT_SCRIPT_BASE);
+    if (!target) return true;
+    return normalizePageUrl(location.href) === target;
 }
 
 export function registerScriptMenuCommand(): void {
     if (typeof GM_registerMenuCommand !== 'function') return;
-    GM_registerMenuCommand('设置脚本作用地址', () => {
-        const input = prompt('脚本作用地址（留空恢复默认）', state.scriptBase);
+    GM_registerMenuCommand('设置脚本作用页面', () => {
+        const currentPage = `${location.origin}${location.pathname}`;
+        const input = prompt('脚本作用页面 URL（留空恢复默认）', currentPage);
         if (input === null) return;
         const value = normalizeBaseUrl(input) || DEFAULT_SCRIPT_BASE;
         state.scriptBase = value;
         GM_setValue('bgmScriptBase', value);
-        alert(`脚本作用地址已设置为 ${value}，刷新页面后生效`);
+        alert(`脚本作用页面已设置为 ${value}，刷新页面后生效`);
     });
 }
 

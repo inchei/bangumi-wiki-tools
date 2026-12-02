@@ -8,7 +8,7 @@
 
 使用 Violentmonkey 等脚本管理器插件安装：<https://raw.githubusercontent.com/inchei/bangumi-wiki-tools/main/userscripts/wikiBatch/dist/wikiBatch.user.js>
 
-脚本默认仅在 <https://next.bgm.tv/> 域名下激活，可退出显示原页面，此时页面右下角会出现浮动按钮再次唤起。
+脚本默认仅在 <https://next.bgm.tv/> 页面下激活，可退出显示原页面，此时页面右下角会出现浮动按钮再次唤起。
 
 ## 配置
 
@@ -19,7 +19,7 @@
 | API 地址 | `https://next.bgm.tv` | Private API 基地址，用于读取/提交条目信息 |
 | Bangumi 地址 | `https://bgm.tv` | 站点基地址，用于提交更新与各类跳转链接 |
 
-脚本作用地址（默认 `https://next.bgm.tv`）在脚本管理器的脚本菜单中设置，修改后刷新页面生效。
+脚本作用页面（默认 `https://next.bgm.tv/`）在脚本管理器的脚本菜单中设置，仅在地址一致的页面激活（忽略查询参数与锚点），修改后刷新页面生效。
 
 ## 开发
 

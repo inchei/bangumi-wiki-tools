@@ -22,8 +22,43 @@ let logoCol = Math.floor(Math.random() * spriteCols);
 
 const TOOL_ID = 'bgm-tool-container';
 const FLOAT_ID = 'bgm-float-button';
+const TOOL_TITLE = 'bangumi wiki 批量更新工具';
 let hiddenElements: Array<{ el: Element; origDisplay: string }> | null = null;
 let shortcutBound = false;
+let originalTitle: string | null = null;
+let pageTitle: string | null = null;
+let titleObserver: MutationObserver | null = null;
+
+function syncToolTitle(): void {
+    if (originalTitle === null || document.title === TOOL_TITLE) return;
+    pageTitle = document.title;
+    document.title = TOOL_TITLE;
+}
+
+function activateToolTitle(): void {
+    if (originalTitle === null) {
+        originalTitle = document.title;
+        pageTitle = originalTitle;
+    }
+    syncToolTitle();
+    if (!titleObserver) {
+        titleObserver = new MutationObserver(syncToolTitle);
+        titleObserver.observe(document.head ?? document.documentElement, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+        });
+    }
+}
+
+function restoreToolTitle(): void {
+    if (originalTitle === null) return;
+    titleObserver?.disconnect();
+    titleObserver = null;
+    document.title = pageTitle ?? originalTitle;
+    originalTitle = null;
+    pageTitle = null;
+}
 
 function handleProcessShortcut(e: KeyboardEvent): void {
     if (e.key !== 'Enter') return;
@@ -160,6 +195,7 @@ function createFloatButton(): HTMLElement {
             if (container) {
                 container.style.display = 'flex';
                 hidePageContent();
+                activateToolTitle();
                 if (floatBtn) floatBtn.style.display = 'none';
             }
         });
@@ -174,6 +210,7 @@ export function createStaticDOM(): void {
     if (document.getElementById(TOOL_ID)) {
         document.getElementById(TOOL_ID)!.style.display = 'flex';
         hidePageContent();
+        activateToolTitle();
         return;
     }
 
@@ -257,6 +294,7 @@ export function createStaticDOM(): void {
     `;
     document.body.appendChild(container);
     hidePageContent();
+    activateToolTitle();
 
     bindEventDelegation();
     bindProcessShortcut();
@@ -266,6 +304,7 @@ export function createStaticDOM(): void {
         closeBtn.addEventListener('click', () => {
             container.style.display = 'none';
             restorePageContent();
+            restoreToolTitle();
             const fb = createFloatButton();
             fb.style.display = 'flex';
             saveState();
