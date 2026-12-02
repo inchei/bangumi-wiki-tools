@@ -169,7 +169,7 @@ jobs:
           cp -r docs/missing-persons _site/missing-persons
 
       - name: 恢复趋势历史
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: trend-history.json
           key: missing-trend-${{ github.run_id }}
