@@ -9,7 +9,10 @@ import csv, datetime, os, re, html, shutil, yaml
 results_dir = 'results'
 filters_dir = 'filters'
 output_dir = '_site'
+FAVICON = '21.gif'
+FAVICON_SOURCE = os.path.join(os.path.dirname(__file__), '..', 'assets', FAVICON)
 os.makedirs(output_dir, exist_ok=True)
+shutil.copyfile(FAVICON_SOURCE, os.path.join(output_dir, FAVICON))
 
 HTML_MAX_BYTES = 2_000_000
 
@@ -46,6 +49,7 @@ def page_wrap(title, body):
             '<html lang="zh"><head><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="text-scale" content="scale">',
+            f'<link rel="icon" type="image/gif" href="{FAVICON}">',
             f'<title>{html.escape(title)}</title>',
             DARK_MODE,
             '</head><body>',

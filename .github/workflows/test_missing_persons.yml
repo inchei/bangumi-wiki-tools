@@ -66,6 +66,7 @@ jobs:
         run: |
           bgq/bin/missing-persons --db bgq/bangumi.db --archive-dir bangumi_archive --aliases-file person_alias.json
           mkdir -p _site
+          cp .github/assets/21.gif _site/21.gif
           cp -r docs/missing-persons _site/missing-persons
 
       - name: 合并现有站点
