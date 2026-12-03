@@ -66,8 +66,10 @@
     touch-action: none;
   }
 
-  .drag-handle:hover {
-    color: var(--accent-strong);
+  @media (hover: hover) {
+    .drag-handle:hover {
+      color: var(--accent-strong);
+    }
   }
 
   .drag-handle:focus-visible {

@@ -124,9 +124,11 @@ a {
   transition: var(--transition);
 }
 
-a:hover {
-  color: var(--link-hover);
-  text-decoration: underline;
+@media (hover: hover) {
+  a:hover {
+    color: var(--link-hover);
+    text-decoration: underline;
+  }
 }
 
 /* ===== Shared: tag-remove button ===== */
@@ -146,8 +148,10 @@ a:hover {
   justify-content: center;
 }
 
-.tag-remove:hover {
-  color: var(--accent-strong-hover);
+@media (hover: hover) {
+  .tag-remove:hover {
+    color: var(--accent-strong-hover);
+  }
 }
 
 /* ===== Cards ===== */
@@ -307,9 +311,11 @@ a:hover {
   gap: 6px;
 }
 
-.btn-primary:hover {
-  background: var(--accent-strong-hover);
-  box-shadow: 0 2px 8px rgb(240 145 153 / 30%);
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: var(--accent-strong-hover);
+    box-shadow: 0 2px 8px rgb(240 145 153 / 30%);
+  }
 }
 
 .btn-outline {
@@ -318,8 +324,10 @@ a:hover {
   border: 1px solid var(--accent-strong);
 }
 
-.btn-outline:hover {
-  background: var(--accent-light);
+@media (hover: hover) {
+  .btn-outline:hover {
+    background: var(--accent-light);
+  }
 }
 
 .btn-default {
@@ -328,9 +336,11 @@ a:hover {
   border: 1px solid var(--border);
 }
 
-.btn-default:hover {
-  color: var(--accent-strong);
-  border-color: var(--accent-strong);
+@media (hover: hover) {
+  .btn-default:hover {
+    color: var(--accent-strong);
+    border-color: var(--accent-strong);
+  }
 }
 
 .btn-sm {
@@ -376,8 +386,10 @@ a:hover {
   white-space: nowrap;
 }
 
-.radio-pill:hover {
-  border-color: var(--accent-strong);
+@media (hover: hover) {
+  .radio-pill:hover {
+    border-color: var(--accent-strong);
+  }
 }
 
 .radio-pill:focus-within {

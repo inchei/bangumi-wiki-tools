@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bangumi wiki 批量更新工具
 // @namespace    http://tampermonkey.net/
-// @version      1.1.5
+// @version      1.1.6
 // @description  支持两种提交方式，可在设置页面选择，支持编辑Wcode、标签和系列状态
 // @author       You
 // @match        *://*/*
@@ -490,9 +490,11 @@ morph-icon.spin svg {
     }
 }
 
-#bgm-tool-header-actions button.btn:hover {
-    color: var(--accent-strong);
-    border-color: var(--accent-strong);
+@media (hover: hover) {
+    #bgm-tool-header-actions button.btn:hover {
+        color: var(--accent-strong);
+        border-color: var(--accent-strong);
+    }
 }
 
 /* ===== Progress Bar ===== */
@@ -562,9 +564,11 @@ morph-icon.spin svg {
     border: 1px solid var(--border);
 }
 
-#bgm-tool-container .btn-default:hover {
-    color: var(--accent-strong);
-    border-color: var(--accent-strong);
+@media (hover: hover) {
+    #bgm-tool-container .btn-default:hover {
+        color: var(--accent-strong);
+        border-color: var(--accent-strong);
+    }
 }
 
 #bgm-tool-container button {
@@ -588,9 +592,11 @@ morph-icon.spin svg {
     color: var(--on-accent-strong);
 }
 
-#bgm-tool-container button.primary:hover {
-    background: var(--accent-strong-hover);
-    box-shadow: 0 2px 8px rgb(240 145 153 / 30%);
+@media (hover: hover) {
+    #bgm-tool-container button.primary:hover {
+        background: var(--accent-strong-hover);
+        box-shadow: 0 2px 8px rgb(240 145 153 / 30%);
+    }
 }
 
 #bgm-tool-container button.secondary {
@@ -599,9 +605,11 @@ morph-icon.spin svg {
     border: 1px solid var(--border);
 }
 
-#bgm-tool-container button.secondary:hover {
-    color: var(--accent-strong);
-    border-color: var(--accent-strong);
+@media (hover: hover) {
+    #bgm-tool-container button.secondary:hover {
+        color: var(--accent-strong);
+        border-color: var(--accent-strong);
+    }
 }
 
 #bgm-tool-container button.danger {
@@ -610,8 +618,10 @@ morph-icon.spin svg {
     border: 1px solid #f56c6c;
 }
 
-#bgm-tool-container button.danger:hover {
-    background: #fef0f0;
+@media (hover: hover) {
+    #bgm-tool-container button.danger:hover {
+        background: #fef0f0;
+    }
 }
 
 #bgm-tool-container button:disabled {
@@ -1253,9 +1263,11 @@ morph-icon.spin svg {
     transition: color 0.15s;
 }
 
-#bgm-tool-container a:hover {
-    color: var(--link-hover);
-    text-decoration: underline;
+@media (hover: hover) {
+    #bgm-tool-container a:hover {
+        color: var(--link-hover);
+        text-decoration: underline;
+    }
 }
 
 #bgm-tool-container h3 {
@@ -1392,8 +1404,10 @@ morph-icon.spin svg {
     user-select: none;
 }
 
-.method-option-group label:hover {
-    color: var(--text);
+@media (hover: hover) {
+    .method-option-group label:hover {
+        color: var(--text);
+    }
 }
 
 .method-option-group input[type="radio"]:focus-visible + label {
@@ -1474,8 +1488,10 @@ morph-icon.spin svg {
     border-color: #f56c6c;
 }
 
-#bgm-tool-container[data-theme="dark"] button.danger:hover {
-    background: rgb(245 108 108 / 10%);
+@media (hover: hover) {
+    #bgm-tool-container[data-theme="dark"] button.danger:hover {
+        background: rgb(245 108 108 / 10%);
+    }
 }
 
 /* ===== Float Button ===== */
@@ -1499,10 +1515,12 @@ morph-icon.spin svg {
     font-family: system-ui, -apple-system, sans-serif;
 }
 
-#bgm-float-button:hover {
-    background: #d96671;
-    box-shadow: 0 4px 16px rgb(233 110 122 / 35%);
-    transform: scale(1.05);
+@media (hover: hover) {
+    #bgm-float-button:hover {
+        background: #d96671;
+        box-shadow: 0 4px 16px rgb(233 110 122 / 35%);
+        transform: scale(1.05);
+    }
 }
 
 /* ===== Forced Colors (Windows High Contrast) ===== */

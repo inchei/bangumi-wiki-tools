@@ -124,8 +124,10 @@
     bottom: 4px;
   }
 
-  .cell-arrow:hover {
-    color: var(--accent-strong);
-    border-color: var(--accent-strong);
+  @media (hover: hover) {
+    .cell-arrow:hover {
+      color: var(--accent-strong);
+      border-color: var(--accent-strong);
+    }
   }
 </style>

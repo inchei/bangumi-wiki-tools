@@ -147,7 +147,12 @@
     background: transparent;
   }
 
-  .splitter:hover::before,
+  @media (hover: hover) {
+    .splitter:hover::before {
+      background: var(--accent-strong);
+    }
+  }
+
   .splitter:active::before,
   .splitter:focus-visible::before,
   :global(body.splitter-dragging) .splitter::before {

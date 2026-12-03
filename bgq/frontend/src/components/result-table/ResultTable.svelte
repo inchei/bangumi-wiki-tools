@@ -747,8 +747,10 @@
     transition: var(--transition);
   }
 
-  .highlight-toggle:hover {
-    color: var(--accent-strong);
+  @media (hover: hover) {
+    .highlight-toggle:hover {
+      color: var(--accent-strong);
+    }
   }
 
   .highlight-toggle input {

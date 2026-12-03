@@ -450,9 +450,11 @@
     translate: 0 0;
   }
 
-  .scroll-arrow:hover {
-    color: var(--accent-strong);
-    border-color: var(--accent-strong);
+  @media (hover: hover) {
+    .scroll-arrow:hover {
+      color: var(--accent-strong);
+      border-color: var(--accent-strong);
+    }
   }
 
   .results-table {
@@ -528,9 +530,11 @@
     text-overflow: ellipsis;
   }
 
-  .results-th.sortable .sort-btn:hover {
-    background: var(--accent-light);
-    color: var(--text);
+  @media (hover: hover) {
+    .results-th.sortable .sort-btn:hover {
+      background: var(--accent-light);
+      color: var(--text);
+    }
   }
 
   .results-th :global(svg) {

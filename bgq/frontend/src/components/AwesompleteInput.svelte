@@ -398,9 +398,11 @@
     transition: none;
   }
 
-  .aw-input :global(~ .aw-drop > ul > li:hover) {
-    background: var(--accent-light);
-    color: var(--text);
+  @media (hover: hover) {
+    .aw-input :global(~ .aw-drop > ul > li:hover) {
+      background: var(--accent-light);
+      color: var(--text);
+    }
   }
 
   .aw-input :global(~ .aw-drop > ul > li[aria-selected="true"]) {
@@ -408,10 +410,12 @@
     color: var(--on-accent-strong);
   }
 
-  .aw-input :global(~ .aw-drop > ul > li:hover mark) {
-    background: transparent;
-    color: var(--accent-strong);
-    font-weight: 600;
+  @media (hover: hover) {
+    .aw-input :global(~ .aw-drop > ul > li:hover mark) {
+      background: transparent;
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
   }
 
   .aw-input :global(~ .aw-drop > ul > li[aria-selected="true"] mark) {
@@ -427,7 +431,7 @@
     padding: 0;
   }
 
-  @media (forced-colors: active) {
+  @media (forced-colors: active) and (hover: hover) {
     .aw-input :global(~ .aw-drop > ul > li:hover) {
       background: Highlight;
       color: HighlightText;

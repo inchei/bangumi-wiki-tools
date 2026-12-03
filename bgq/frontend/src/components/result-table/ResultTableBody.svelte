@@ -392,18 +392,20 @@
     transition: var(--transition);
   }
 
-  .results-tr:hover {
-    background: var(--accent-light);
-  }
+  @media (hover: hover) {
+    .results-tr:hover {
+      background: var(--accent-light);
+    }
 
-  /* When hovering a sub-row, suppress the main-row highlight so only the
-     hovered sub-row is highlighted — other sub-rows stay unhighlighted. */
-  .results-tr:has(.cell-mini-row:hover) {
-    background: transparent;
-  }
+    /* When hovering a sub-row, suppress the main-row highlight so only the
+       hovered sub-row is highlighted — other sub-rows stay unhighlighted. */
+    .results-tr:has(.cell-mini-row:hover) {
+      background: transparent;
+    }
 
-  .results-tr:has(.cell-mini-row:hover) .cell-mini-row:not(:hover) {
-    background: transparent;
+    .results-tr:has(.cell-mini-row:hover) .cell-mini-row:not(:hover) {
+      background: transparent;
+    }
   }
 
   /* Group cell: subgrid spanning its sub-field columns so the header's
@@ -431,8 +433,10 @@
     border-bottom: 1px solid var(--border-light);
   }
 
-  .cell-mini-row:hover {
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  @media (hover: hover) {
+    .cell-mini-row:hover {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
   }
 
   .cell-mini-cell {
@@ -458,9 +462,11 @@
     color: var(--link);
   }
 
-  :global(.results-table .col-id a:hover) {
-    color: var(--link-hover);
-    text-decoration: underline;
+  @media (hover: hover) {
+    :global(.results-table .col-id a:hover) {
+      color: var(--link-hover);
+      text-decoration: underline;
+    }
   }
 
   :global(.results-table .col-score) {

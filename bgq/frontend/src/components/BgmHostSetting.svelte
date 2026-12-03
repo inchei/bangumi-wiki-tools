@@ -53,8 +53,10 @@
     white-space: nowrap;
   }
 
-  .bgm-host-btn:hover {
-    color: var(--accent-strong);
+  @media (hover: hover) {
+    .bgm-host-btn:hover {
+      color: var(--accent-strong);
+    }
   }
 
   .bgm-host-btn :global(svg) {
