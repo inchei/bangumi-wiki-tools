@@ -2,21 +2,7 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""清除條目改名後殘餘的 [本名] 標註。
-
-背景：人物改名後（如 齋藤 → 齊藤），條目職位行可能殘留 `齊藤[齋藤]`，
-此時方括號已無意義，應去掉括號只留 `齊藤`。
-
-邏輯：
-    對每個 subject 職位行中的 `X[Y]`，僅當 X 與 Y 指向同一人物、
-    且 X 是該人物現本名時，才刪掉 `[Y]` 只留 X。
-    X 與現本名逐字比較（僅忽略空白、連字符、大小寫），
-    平假名與片假名視為不同，避免把 `海堂ひろゆき[海堂ヒロユキ]`
-    這類 別名[本名] 註記誤當成改名殘留。
-    其他情況（合法的 別名[本名]、角色[聲優]、公司歸屬註記、
-    Y 與人物無關的括號等）一律保留。
-
-輸出：`id,infobox` 兩列 CSV（infobox 為改寫後的全文）。
+"""清除條目改名後殘餘的 [本名] 標註，輸出 `id,infobox` 兩列 CSV。
 
 用法：
     uv run find_stale_realname_annotations.py --stats-only
@@ -36,6 +22,7 @@ from collections import Counter, defaultdict
 from find_alias_staff_needs_realname import (
     _norm,
     load_aliases,
+    load_links,
     load_staff_positions,
 )
 
@@ -45,13 +32,17 @@ def _name_key(s):
     return re.sub(r'[\s\-\u00B7\u30FB]', '', s).lower()
 
 
+def _same_name(x, y):
+    return re.sub(r'\s+', '', x) == re.sub(r'\s+', '', y)
+
+
 LINE_RE = re.compile(r'^\|([^|=\n]+?)\s*=\s*([^\n\r|]*)')
 BRACKET_PAIRS = {'[': ']', '［': '］'}
 BRACKET_RE = re.compile(r'[\[［]([^\[\]［］\n\r]+)[\]］]')
 X_RUN_RE = re.compile(r'([^\[\]［］、，,／/；;；：:()（）{}<>《》「」『』【】+×→＆&\\等|]+?)\s*$')
 
 
-def strip_stale_brackets(value, canon_key_to_pids, id_to_aliases, stats):
+def strip_stale_brackets(value, pid_key, id_to_aliases, linked_pids, stats):
     matches = list(BRACKET_RE.finditer(value))
     if not matches:
         return None
@@ -72,14 +63,15 @@ def strip_stale_brackets(value, canon_key_to_pids, id_to_aliases, stats):
         if not x:
             continue
         x_key = _name_key(x)
-        pids = canon_key_to_pids.get(x_key, ())
-        if not pids:
-            continue
-        if x_key != _name_key(y) and not any(
-            y_n in id_to_aliases.get(pid, ())
-            for pid in pids
-        ):
-            continue
+        y_key = _name_key(y)
+        if not _same_name(x, y):
+            if any(pid_key.get(pid) == y_key for pid in linked_pids):
+                continue
+            if not any(
+                pid_key.get(pid) == x_key and y_n in id_to_aliases.get(pid, ())
+                for pid in linked_pids
+            ):
+                continue
         spans.append((m.start(), m.end()))
         stats['stripped'] += 1
         stats['pos_counter'][stats['cur_pos']] += 1
@@ -94,10 +86,15 @@ def strip_stale_brackets(value, canon_key_to_pids, id_to_aliases, stats):
     return ''.join(parts)
 
 
-def process_subject(sid, stype, infobox, staff, canon_key_to_pids, id_to_aliases, stats):
+def process_subject(sid, stype, infobox, staff, subject_links, pid_key, id_to_aliases, stats):
     pos_map = staff.get(stype)
     if not pos_map:
         return None
+    key_pids = defaultdict(set)
+    for pid, pos in subject_links:
+        key = pos_map.get(pos)
+        if key:
+            key_pids[key].add(pid)
     lines = infobox.split('\n')
     key_to_idx = {}
     for i, line in enumerate(lines):
@@ -115,7 +112,7 @@ def process_subject(sid, stype, infobox, staff, canon_key_to_pids, id_to_aliases
         if not value.strip() or value.strip() == '{':
             continue
         stats['cur_pos'] = key
-        new_value = strip_stale_brackets(value, canon_key_to_pids, id_to_aliases, stats)
+        new_value = strip_stale_brackets(value, pid_key, id_to_aliases, key_pids.get(key, ()), stats)
         if new_value is None:
             continue
         lines[idx] = lines[idx][:vs] + new_value + lines[idx][ve:]
@@ -159,10 +156,10 @@ def main():
 
     staff = load_staff_positions(staff_go)
     id_to_canon, id_to_aliases = load_aliases(aliases_file)
-    canon_key_to_pids = defaultdict(list)
-    for pid, canon in id_to_canon.items():
-        canon_key_to_pids[_name_key(canon)].append(pid)
-    print(f'人物: {len(id_to_canon)}', file=sys.stderr)
+    pid_key = {pid: _name_key(canon) for pid, canon in id_to_canon.items()}
+    print(f'人物: {len(pid_key)}', file=sys.stderr)
+    links = load_links(os.path.join(args.archive_dir, 'subject-persons.jsonlines'))
+    print(f'關聯: {sum(len(v) for v in links.values())} 條，覆蓋 {len(links)} 個條目', file=sys.stderr)
 
     stats = {'scanned': 0, 'patched': 0, 'stripped': 0,
              'pos_counter': Counter(), 'type_counter': Counter(), 'cur_pos': ''}
@@ -191,7 +188,7 @@ def main():
                 break
             new_infobox = process_subject(
                 sid, d.get('type'), d.get('infobox') or '', staff,
-                canon_key_to_pids, id_to_aliases, stats,
+                links.get(sid, ()), pid_key, id_to_aliases, stats,
             )
             if new_infobox is not None:
                 stats['patched'] += 1
