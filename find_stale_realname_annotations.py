@@ -10,6 +10,9 @@
 邏輯：
     對每個 subject 職位行中的 `X[Y]`，僅當 X 與 Y 指向同一人物、
     且 X 是該人物現本名時，才刪掉 `[Y]` 只留 X。
+    X 與現本名逐字比較（僅忽略空白、連字符、大小寫），
+    平假名與片假名視為不同，避免把 `海堂ひろゆき[海堂ヒロユキ]`
+    這類 別名[本名] 註記誤當成改名殘留。
     其他情況（合法的 別名[本名]、角色[聲優]、公司歸屬註記、
     Y 與人物無關的括號等）一律保留。
 
@@ -27,6 +30,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 
 from find_alias_staff_needs_realname import (
@@ -35,13 +39,19 @@ from find_alias_staff_needs_realname import (
     load_staff_positions,
 )
 
+
+def _name_key(s):
+    s = unicodedata.normalize('NFKC', s)
+    return re.sub(r'[\s\-\u00B7\u30FB]', '', s).lower()
+
+
 LINE_RE = re.compile(r'^\|([^|=\n]+?)\s*=\s*([^\n\r|]*)')
 BRACKET_PAIRS = {'[': ']', '［': '］'}
 BRACKET_RE = re.compile(r'[\[［]([^\[\]［］\n\r]+)[\]］]')
 X_RUN_RE = re.compile(r'([^\[\]［］、，,／/；;；：:()（）{}<>《》「」『』【】+×→＆&\\等|]+?)\s*$')
 
 
-def strip_stale_brackets(value, canon_norm_to_pids, id_to_aliases, stats):
+def strip_stale_brackets(value, canon_key_to_pids, id_to_aliases, stats):
     matches = list(BRACKET_RE.finditer(value))
     if not matches:
         return None
@@ -61,11 +71,11 @@ def strip_stale_brackets(value, canon_norm_to_pids, id_to_aliases, stats):
         x = xm.group(1).strip()
         if not x:
             continue
-        x_n = _norm(x)
-        pids = canon_norm_to_pids.get(x_n, ())
+        x_key = _name_key(x)
+        pids = canon_key_to_pids.get(x_key, ())
         if not pids:
             continue
-        if x_n != y_n and not any(
+        if x_key != _name_key(y) and not any(
             y_n in id_to_aliases.get(pid, ())
             for pid in pids
         ):
@@ -84,7 +94,7 @@ def strip_stale_brackets(value, canon_norm_to_pids, id_to_aliases, stats):
     return ''.join(parts)
 
 
-def process_subject(sid, stype, infobox, staff, canon_norm_to_pids, id_to_aliases, stats):
+def process_subject(sid, stype, infobox, staff, canon_key_to_pids, id_to_aliases, stats):
     pos_map = staff.get(stype)
     if not pos_map:
         return None
@@ -105,7 +115,7 @@ def process_subject(sid, stype, infobox, staff, canon_norm_to_pids, id_to_aliase
         if not value.strip() or value.strip() == '{':
             continue
         stats['cur_pos'] = key
-        new_value = strip_stale_brackets(value, canon_norm_to_pids, id_to_aliases, stats)
+        new_value = strip_stale_brackets(value, canon_key_to_pids, id_to_aliases, stats)
         if new_value is None:
             continue
         lines[idx] = lines[idx][:vs] + new_value + lines[idx][ve:]
@@ -149,9 +159,9 @@ def main():
 
     staff = load_staff_positions(staff_go)
     id_to_canon, id_to_aliases = load_aliases(aliases_file)
-    canon_norm_to_pids = defaultdict(list)
+    canon_key_to_pids = defaultdict(list)
     for pid, canon in id_to_canon.items():
-        canon_norm_to_pids[_norm(canon)].append(pid)
+        canon_key_to_pids[_name_key(canon)].append(pid)
     print(f'人物: {len(id_to_canon)}', file=sys.stderr)
 
     stats = {'scanned': 0, 'patched': 0, 'stripped': 0,
@@ -181,7 +191,7 @@ def main():
                 break
             new_infobox = process_subject(
                 sid, d.get('type'), d.get('infobox') or '', staff,
-                canon_norm_to_pids, id_to_aliases, stats,
+                canon_key_to_pids, id_to_aliases, stats,
             )
             if new_infobox is not None:
                 stats['patched'] += 1
