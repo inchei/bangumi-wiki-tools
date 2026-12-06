@@ -55,6 +55,9 @@ jobs:
           - goos: windows
             goarch: arm64
             archive_suffix: zip
+          - goos: android
+            goarch: arm64
+            archive_suffix: tar.gz
     steps:
       - name: 拉取代码
         uses: actions/checkout@v7
@@ -161,6 +164,7 @@ jobs:
             | macOS Intel | `bgq-darwin-amd64.tar.gz` |
             | Windows x86_64 | `bgq-windows-amd64.zip` |
             | Windows ARM | `bgq-windows-arm64.zip` |
+            | Android ARM | `bgq-android-arm64.tar.gz` |
           files: |
             release-assets/*.tar.gz
             release-assets/*.zip
