@@ -13,22 +13,13 @@ function errSection(html) {
 
 const cacheKey = (name, t, target) => `mp:${name}:${t}:${target}`;
 
-const LOADING_MSGS = [
-  '坐和放宽',
-  '正在准备数据<br>请勿\u2122关闭计算机',
-  '好东西就要来了！',
-  () => `你已完成${10 * (2 + Math.floor(Math.random() * 7))}%`,
-  '正在处理一些事情',
-  '你正在成功！',
-  '不巧的是，它花费的时间比通常要长',
-  '再等一下下就好了',
-  '这通常不会太久',
-  '我们正在帮你搞定一切',
-];
-
-function randomMsg() {
-  const m = LOADING_MSGS[Math.floor(Math.random() * LOADING_MSGS.length)];
-  return typeof m === 'function' ? m() : m;
+function setLoading(content, text) {
+  const existing = content.querySelector('.bgm-mp-loading-text');
+  if (existing) {
+    existing.textContent = text;
+    return;
+  }
+  content.innerHTML = `<div class="bgm-mp-loading-wrap"><div class="bgm-mp-spinner"></div><div class="bgm-mp-loading-text">${text}</div></div>`;
 }
 
 export function initSubjectPage() {
@@ -154,7 +145,7 @@ export function openSubjectPopup(personName, typeCode, positionId) {
     onClose: () => _abortController.abort(),
     dragExclude: '.bgm-mp-popup-type, .bgm-mp-popup-types',
   });
-  content.innerHTML = `<div class="bgm-mp-loading-wrap"><div class="bgm-mp-spinner"></div><div class="bgm-mp-loading-text">${randomMsg()}</div></div>`;
+  setLoading(content, '搜索人物中');
 
   const errs = { bangumi: false, ours: false };
 
@@ -190,7 +181,7 @@ export function openSubjectPopup(personName, typeCode, positionId) {
     _abortController.abort();
     _abortController = new AbortController();
     const sig = _abortController.signal;
-    content.innerHTML = `<div class="bgm-mp-loading-wrap"><div class="bgm-mp-spinner"></div><div class="bgm-mp-loading-text">${randomMsg()}</div></div>`;
+    setLoading(content, '查询关联中');
     fetchMultiType(
       personName,
       provider,

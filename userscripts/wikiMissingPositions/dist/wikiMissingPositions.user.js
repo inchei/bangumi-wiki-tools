@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         预创建人物 / 人物页一键补完已填写未关联条目
 // @namespace    bangumi.wiki.missing.positions
-// @version      0.3.7
+// @version      0.3.8
 // @description  像 AniDB 一样，无需等待维基人即可查看人物关联 / 维基人可一键补完已填写未关联条目或剧集
 // @author       you
 // @icon         https://bgm.tv/img/favicon.ico
@@ -1329,21 +1329,13 @@ document.head.appendChild(styleEl);
     return `<div class="staff-error-section">${html}</div>`;
   }
   var cacheKey = (name, t, target) => `mp:${name}:${t}:${target}`;
-  var LOADING_MSGS = [
-    "坐和放宽",
-    "正在准备数据<br>请勿™关闭计算机",
-    "好东西就要来了！",
-    () => `你已完成${10 * (2 + Math.floor(Math.random() * 7))}%`,
-    "正在处理一些事情",
-    "你正在成功！",
-    "不巧的是，它花费的时间比通常要长",
-    "再等一下下就好了",
-    "这通常不会太久",
-    "我们正在帮你搞定一切"
-  ];
-  function randomMsg() {
-    const m = LOADING_MSGS[Math.floor(Math.random() * LOADING_MSGS.length)];
-    return typeof m === "function" ? m() : m;
+  function setLoading(content, text) {
+    const existing = content.querySelector(".bgm-mp-loading-text");
+    if (existing) {
+      existing.textContent = text;
+      return;
+    }
+    content.innerHTML = `<div class="bgm-mp-loading-wrap"><div class="bgm-mp-spinner"></div><div class="bgm-mp-loading-text">${text}</div></div>`;
   }
   function initSubjectPage() {
     if (getShow() === "off") return;
@@ -1438,7 +1430,7 @@ document.head.appendChild(styleEl);
       onClose: () => _abortController.abort(),
       dragExclude: ".bgm-mp-popup-type, .bgm-mp-popup-types"
     });
-    content.innerHTML = `<div class="bgm-mp-loading-wrap"><div class="bgm-mp-spinner"></div><div class="bgm-mp-loading-text">${randomMsg()}</div></div>`;
+    setLoading(content, "搜索人物中");
     const errs = { bangumi: false, ours: false };
     const doMultiFetch = (existing2, targetParam) => {
       if (!_ready) return;
@@ -1469,7 +1461,7 @@ document.head.appendChild(styleEl);
       _abortController.abort();
       _abortController = new AbortController();
       const sig = _abortController.signal;
-      content.innerHTML = `<div class="bgm-mp-loading-wrap"><div class="bgm-mp-spinner"></div><div class="bgm-mp-loading-text">${randomMsg()}</div></div>`;
+      setLoading(content, "查询关联中");
       fetchMultiType(
         personName,
         provider,
