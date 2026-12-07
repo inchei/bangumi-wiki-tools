@@ -4,6 +4,7 @@ import { genAppearEps } from '@common/appear-eps.js';
 import { checkExistingPerson } from './person.js';
 import { BANGUMI_ERROR_TEXT, ourApiErrorText } from './errors.js';
 import { createNotifyPopup } from './popup.js';
+import { openNewPerson } from './pending.js';
 import { escapeHtml } from '@common/escape-html.js';
 
 function errSection(html) {
@@ -37,7 +38,11 @@ export function initSubjectPage() {
   const typeCode = { anime: 2, book: 1, music: 3, game: 4, real: 6 }[href] || 0;
   if (!typeCode) return;
 
-  const posNames = new Set(Object.values(POSITION_IDS[typeCode] || {}));
+  const posIdByName = {};
+  for (const [id, name] of Object.entries(POSITION_IDS[typeCode] || {})) {
+    if (!(name in posIdByName)) posIdByName[name] = id;
+  }
+  const posNames = new Set(Object.keys(posIdByName));
 
   const infobox = document.querySelector('#infobox');
   if (!infobox) return;
@@ -51,6 +56,7 @@ export function initSubjectPage() {
     if (!tip) return;
     const fieldName = tip.textContent.replace(/[:：]\s*$/, '').trim();
     if (!posNames.has(fieldName)) return;
+    const posId = posIdByName[fieldName];
 
     const linked = new Set();
     li.querySelectorAll('a').forEach((a) => linked.add(a.textContent.trim()));
@@ -89,7 +95,7 @@ export function initSubjectPage() {
         const html = node.textContent.replace(
           nameRE,
           (_, name, p3) =>
-            `<a class="bgm-mp-name bgm-mp-name-link" data-name="${escapeHtml(name)}">${escapeHtml(name)}</a>${escapeHtml(p3)}`,
+            `<a class="bgm-mp-name bgm-mp-name-link" data-name="${escapeHtml(name)}" data-pos="${escapeHtml(String(posId))}">${escapeHtml(name)}</a>${escapeHtml(p3)}`,
         );
         if (html !== node.textContent) {
           const span = document.createElement('span');
@@ -103,13 +109,13 @@ export function initSubjectPage() {
   });
 
   document.querySelectorAll('.bgm-mp-name').forEach((a) => {
-    a.addEventListener('click', () => openSubjectPopup(a.dataset.name, typeCode));
+    a.addEventListener('click', () => openSubjectPopup(a.dataset.name, typeCode, a.dataset.pos));
   });
 }
 
 let _abortController = null;
 
-export function openSubjectPopup(personName, typeCode) {
+export function openSubjectPopup(personName, typeCode, positionId) {
   if (_abortController) _abortController.abort();
   _abortController = new AbortController();
   const signal = _abortController.signal;
@@ -118,6 +124,21 @@ export function openSubjectPopup(personName, typeCode) {
   if (existing) existing.remove();
 
   const provider = getProvider();
+
+  const sid = location.pathname.match(/^\/subject\/(\d+)/)?.[1] || '';
+  const nameSingle = document.querySelector('.nameSingle');
+  let subjectName = '';
+  if (nameSingle) {
+    const clone = nameSingle.cloneNode(true);
+    clone.querySelectorAll('.grey').forEach((el) => el.remove());
+    subjectName = clone.textContent.trim();
+  }
+  const currentSubject = {
+    type: typeCode,
+    sid,
+    positionId,
+    name: subjectName,
+  };
 
   const typeNames = { 1: '书', 2: '动', 3: '乐', 4: '游', 6: '实' };
   const typeChecks = [1, 2, 3, 4, 6]
@@ -162,7 +183,7 @@ export function openSubjectPopup(personName, typeCode) {
     }
 
     if (uncached.length === 0) {
-      renderResults(content, cached, null, encoded, personName, errs);
+      renderResults(content, cached, null, encoded, personName, errs, currentSubject);
       return;
     }
 
@@ -180,6 +201,7 @@ export function openSubjectPopup(personName, typeCode) {
       cached,
       targetId,
       errs,
+      currentSubject,
     );
   };
 
@@ -251,6 +273,7 @@ async function fetchMultiType(
   cached,
   targetId,
   errs,
+  currentSubject,
 ) {
   const encodedName = encodeURIComponent(personName);
 
@@ -309,23 +332,49 @@ async function fetchMultiType(
     }
   }
 
-  renderResults(content, subjectsByType, episodesData, encodedName, personName, errs);
+  renderResults(
+    content,
+    subjectsByType,
+    episodesData,
+    encodedName,
+    personName,
+    errs,
+    currentSubject,
+  );
 }
 
-function renderResults(content, subjectsByType, episodesData, encodedName, personName, errs) {
+function renderResults(
+  content,
+  subjectsByType,
+  episodesData,
+  encodedName,
+  personName,
+  errs,
+  currentSubject,
+) {
   const typeNamesFull = { 1: '书籍', 2: '动画', 3: '音乐', 4: '游戏', 6: '三次元' };
+  const episodesHasData = Boolean(
+    episodesData &&
+    (Object.keys(episodesData.matched || {}).length ||
+      Object.keys(episodesData.unmatched || {}).length),
+  );
+  const apiTotal = Object.values(subjectsByType).reduce((c, d) => c + Object.keys(d).length, 0);
+
+  if (currentSubject?.sid && currentSubject.positionId) {
+    const data = (subjectsByType[currentSubject.type] ||= {});
+    const entry = data[currentSubject.sid] || { name: currentSubject.name, positions: [] };
+    const positions = new Set((entry.positions || []).map(Number));
+    positions.add(Number(currentSubject.positionId));
+    data[currentSubject.sid] = { ...entry, positions: [...positions] };
+  }
+
   const totalEntries = Object.values(subjectsByType).reduce((c, d) => c + Object.keys(d).length, 0);
-  const hasData =
-    totalEntries ||
-    (episodesData &&
-      (Object.keys(episodesData.matched || {}).length ||
-        Object.keys(episodesData.unmatched || {}).length));
 
   let html = '';
 
   if (errs?.bangumi) html += errSection(BANGUMI_ERROR_TEXT);
   // 已有可展示结果（含缓存）时，不提示土豆，避免与结果自相矛盾
-  if (!hasData && errs?.ours) html += errSection(ourApiErrorText(personName));
+  if (!apiTotal && !episodesHasData && errs?.ours) html += errSection(ourApiErrorText(personName));
 
   if (totalEntries) {
     html += '<div class="bgm-mp-result-list">';
@@ -377,7 +426,7 @@ function renderResults(content, subjectsByType, episodesData, encodedName, perso
     }
   }
 
-  if (!hasData && !errs?.bangumi && !errs?.ours) {
+  if (!totalEntries && !episodesHasData && !errs?.bangumi && !errs?.ours) {
     html = '<div class="bgm-mp-empty-hint">未找到缺失关联</div>';
   }
 
@@ -388,25 +437,20 @@ function renderResults(content, subjectsByType, episodesData, encodedName, perso
   content.innerHTML = html;
 
   document.querySelector('#bgm-mp-create-btn').onclick = () => {
-    if (!hasData) {
-      window.open(`/person/new?name=${encodeURIComponent(personName)}`);
-      return;
-    }
     const allSubjects = {};
     for (const [t, data] of Object.entries(subjectsByType)) {
       for (const [sid, entry] of Object.entries(data)) {
         allSubjects[`${t}:${sid}`] = { ...entry, _type: Number(t) };
       }
     }
-    localStorage.setItem(
-      'bgm-mp-pending',
-      JSON.stringify({
+    openNewPerson(
+      {
         personName: personName,
         subjectsData: allSubjects,
         episodesData,
-      }),
+      },
+      personName,
     );
-    window.open('/person/new');
   };
 }
 
@@ -430,9 +474,8 @@ export async function initPersonNewPage() {
     });
   }
 
-  // Fallback to localStorage
-  if (!raw) {
-    raw = localStorage.getItem('bgm-mp-pending');
+  if (!raw && params.has('bgm_mp')) {
+    localStorage.removeItem('bgm-mp-pending');
   }
 
   // Fallback to window.name
