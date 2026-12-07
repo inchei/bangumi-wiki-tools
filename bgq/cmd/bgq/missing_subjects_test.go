@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -99,12 +100,47 @@ func TestBuildCheckSQL_PairsCTEUsesSingleRegex(t *testing.T) {
 	if strings.Contains(sql, "LIST_ZIP") {
 		t.Error("pairs CTE should UNNEST lists directly without LIST_ZIP")
 	}
-	// Count occurrences of the infobox pattern — should appear exactly twice
-	// (one for group 1, one for group 2) regardless of how many positions
-	// are being checked.
-	patternCount := strings.Count(sql, infoboxPairPattern)
-	if patternCount != 2 {
-		t.Errorf("infobox pattern should appear exactly twice (group 1 + group 2), got %d", patternCount)
+	// Each pattern appears exactly twice (group 1 + group 2) regardless of how
+	// many positions are being checked.
+	if n := strings.Count(sql, infoboxPairPattern); n != 2 {
+		t.Errorf("top-level infobox pattern should appear exactly twice (group 1 + group 2), got %d", n)
+	}
+	if n := strings.Count(sql, infoboxBlockPairPattern); n != 2 {
+		t.Errorf("block pair pattern should appear exactly twice (group 1 + group 2), got %d", n)
+	}
+	if !strings.Contains(sql, "UNNEST(list_concat(") {
+		t.Error("pairs CTE should concatenate the top-level and block key/value lists")
+	}
+}
+
+func TestInfoboxPatternsVersionBlock(t *testing.T) {
+	infobox := "{{Infobox animanga/Novel\n" +
+		"|出版社= 富士見書房\n" +
+		"|版本:天角版={\n" +
+		"[版本名|碧阳学园学生会议事录]\n" +
+		"[出版社|湖南美术出版社]\n" +
+		"[译者|曹逸冰]\n" +
+		"[别名|]\n" +
+		"}\n" +
+		"}}"
+
+	top := regexp.MustCompile(infoboxPairPattern).FindAllStringSubmatch(infobox, -1)
+	if len(top) != 2 {
+		t.Fatalf("top-level pattern should match the two `|key=` lines, got %d: %v", len(top), top)
+	}
+	if top[0][1] != "出版社" || top[0][2] != "富士見書房" {
+		t.Errorf("unexpected first top-level pair: %v", top[0])
+	}
+
+	block := regexp.MustCompile(infoboxBlockPairPattern).FindAllStringSubmatch(infobox, -1)
+	if len(block) != 4 {
+		t.Fatalf("block pattern should match the four `[key|value]` lines, got %d: %v", len(block), block)
+	}
+	want := map[string]string{"版本名": "碧阳学园学生会议事录", "出版社": "湖南美术出版社", "译者": "曹逸冰", "别名": ""}
+	for _, m := range block {
+		if want[m[1]] != m[2] {
+			t.Errorf("unexpected block pair %q = %q", m[1], m[2])
+		}
 	}
 }
 
@@ -164,8 +200,8 @@ func TestBuildCheckSQL_FinalSelectShape(t *testing.T) {
 	positions := map[int]string{1: "原作"}
 	sql := buildCheckSQL(2, "川原砾", positions, 0)
 
-	if !strings.Contains(sql, "SELECT pairs.subject_id, pairs.subject_name, pm.id") {
-		t.Error("final SELECT should project (pairs.subject_id, pairs.subject_name, pm.id)")
+	if !strings.Contains(sql, "SELECT DISTINCT pairs.subject_id, pairs.subject_name, pm.id") {
+		t.Error("final SELECT should project distinct (pairs.subject_id, pairs.subject_name, pm.id)")
 	}
 	if strings.Contains(sql, "FROM subjects s\nJOIN pairs") {
 		t.Error("final SELECT should not re-join subjects (pairs carries the name)")

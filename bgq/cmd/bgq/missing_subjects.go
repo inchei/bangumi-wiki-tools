@@ -18,11 +18,13 @@ const delimClass = `[()\[\]{}（）<>《》「」『』【】+×·→/／、,，
 
 // infoboxPairPattern extracts all `|key= value` single-line pairs from an
 // infobox template string. Group 1 = key, group 2 = value (up to newline or
-// pipe). Multi-line brace values (`|key: { ... }`) are intentionally NOT
-// supported — `bgq missing` only checks single-line staff fields.
-// Anchored to start-of-line with (?im) so `^` matches each line, not just
-// the start of the whole string.
+// pipe). Anchored to start-of-line with (?im) so `^` matches each line, not
+// just the start of the whole string.
 const infoboxPairPattern = `(?im)^\|([^|=\n]+?)\s*=\s*([^\n\r|]*)`
+
+// infoboxBlockPairPattern extracts the `[key| value]` lines inside multi-line
+// brace values such as version blocks.
+const infoboxBlockPairPattern = `(?m)^\[([^\]|\n\r]+)\|([^\]\n\r]*)\]`
 
 func (s *server) handleCheckMissingStaff(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
@@ -153,9 +155,10 @@ func buildCheckSQL(typeCode int, personName string, positions map[int]string, ta
 		fmt.Fprintf(&posValues, "(%d, '%s')", posID, posNameSQL)
 	}
 
-	// infobox pair pattern (single-quoted SQL string; no single quotes in
-	// the pattern itself, so no doubling needed).
+	// infobox pair patterns (single-quoted SQL strings; no single quotes in
+	// the patterns themselves, so no doubling needed).
 	infoboxPatternSQL := query.EscapeLiteral(infoboxPairPattern)
+	infoboxBlockPatternSQL := query.EscapeLiteral(infoboxBlockPairPattern)
 
 	var sb strings.Builder
 	cteCount := 0
@@ -187,25 +190,25 @@ func buildCheckSQL(typeCode int, personName string, positions map[int]string, ta
 `, withPrefix(cteCount), posValues.String())
 	cteCount++
 
-	// CTE: pairs — single-pass extraction of all `|key= value` pairs per
-	// subject. Multiple UNNEST in the same SELECT expand in lockstep (DuckDB
-	// pairs them positionally), giving directly accessible columns without
-	// needing struct access (avoids struct_extract issues across DuckDB
-	// versions).
+	// CTE: pairs — single-pass extraction of all `|key= value` and
+	// `[key| value]` pairs per subject. Multiple UNNEST in the same SELECT
+	// expand in lockstep (DuckDB pairs them positionally), giving directly
+	// accessible columns without needing struct access (avoids struct_extract
+	// issues across DuckDB versions).
 	fmt.Fprintf(&sb, `%spairs AS (
   SELECT s.id AS subject_id,
          s.name AS subject_name,
-         UNNEST(regexp_extract_all(s.infobox, '%s', 1)) AS k,
-         UNNEST(regexp_extract_all(s.infobox, '%s', 2)) AS v
+         UNNEST(list_concat(regexp_extract_all(s.infobox, '%s', 1), regexp_extract_all(s.infobox, '%s', 1))) AS k,
+         UNNEST(list_concat(regexp_extract_all(s.infobox, '%s', 2), regexp_extract_all(s.infobox, '%s', 2))) AS v
   FROM subjects s
   WHERE s.type = %d%s%s
 )
-`, withPrefix(cteCount), infoboxPatternSQL, infoboxPatternSQL, typeCode, prefilter, seriesFilterSQL)
+`, withPrefix(cteCount), infoboxPatternSQL, infoboxBlockPatternSQL, infoboxPatternSQL, infoboxBlockPatternSQL, typeCode, prefilter, seriesFilterSQL)
 
 	// Final SELECT: subjects whose infobox value for a position key mentions
 	// the person (with delimiter boundaries), but no linked staff entry
 	// exists for that (subject, position).
-	sb.WriteString(`SELECT pairs.subject_id, pairs.subject_name, pm.id
+	sb.WriteString(`SELECT DISTINCT pairs.subject_id, pairs.subject_name, pm.id
 FROM pairs
 JOIN positions_map pm ON pm.name = pairs.k
 WHERE regexp_matches(REPLACE(REPLACE(pairs.v, '　', ''), ' ', ''), '`)

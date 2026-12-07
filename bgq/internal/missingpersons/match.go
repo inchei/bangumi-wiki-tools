@@ -58,12 +58,27 @@ func addPersonNames(subj subjectRecord, pni map[string]int, personSubjects map[s
 		if len(line) > 0 && line[len(line)-1] == '\r' {
 			line = line[:len(line)-1]
 		}
-		if len(line) == 0 || line[0] != '|' {
+		if len(line) == 0 {
 			continue
 		}
-
-		key, value, found := strings.Cut(line[1:], "=")
-		if !found {
+		var key, value string
+		switch line[0] {
+		case '|':
+			k, v, found := strings.Cut(line[1:], "=")
+			if !found {
+				continue
+			}
+			key, value = k, v
+		case '[':
+			if !strings.HasSuffix(line, "]") {
+				continue
+			}
+			k, v, found := strings.Cut(line[1:len(line)-1], "|")
+			if !found {
+				continue
+			}
+			key, value = k, v
+		default:
 			continue
 		}
 		key = strings.TrimSpace(key)
