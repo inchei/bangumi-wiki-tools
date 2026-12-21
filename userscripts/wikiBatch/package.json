@@ -19,7 +19,7 @@
     "@trim21/gm-fetch": "^0.3.0",
     "lucide": "^1.47.0",
     "morphicons": "^1.7.1",
-    "papaparse": "^5.7.0"
+    "papaparse": "^5.7.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
